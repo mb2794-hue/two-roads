@@ -121,7 +121,6 @@
             animation: pulseGlow 1.8s infinite;
         }
 
-        /* Runner Canvas Touch Prevention */
         #runner-canvas {
             touch-action: none;
         }
@@ -1143,7 +1142,7 @@
             isJumping: false,
             shield: false,
             frame: 0,
-            entities: [], // { lane: -1|0|1, z: 0..1, type: 'obstacle'|'coin'|'shield' }
+            entities: [],
             particles: [],
             milestoneIdx: 0
         };
@@ -1223,7 +1222,7 @@
             `;
 
             initRunnerControls();
-            drawRunnerScene(); // Render initial static preview frame
+            drawRunnerScene();
         }
 
         function setRunnerEra(era) {
@@ -1261,7 +1260,6 @@
             runnerState.entities = [];
             runnerState.milestoneIdx = 0;
 
-            // Initialize ambient dust/snow particles
             runnerState.particles = Array.from({ length: 28 }, () => ({
                 x: Math.random() * 680,
                 y: Math.random() * 440,
@@ -1311,7 +1309,6 @@
                 }
             });
 
-            // Swipe Support
             let sx = 0, sy = 0;
             document.addEventListener('touchstart', (e) => {
                 if (e.target.id === 'runner-canvas') {
@@ -1339,15 +1336,12 @@
             runnerState.distance += runnerState.speed * 140;
             runnerState.score += 0.25;
 
-            // Speed progression
             if (runnerState.frame % 360 === 0 && runnerState.speed < 0.028) {
                 runnerState.speed += 0.0012;
             }
 
-            // Smooth lane interpolation
             runnerState.visualLane += (runnerState.lane - runnerState.visualLane) * 0.22;
 
-            // Jump physics
             if (runnerState.isJumping) {
                 runnerState.jumpY += runnerState.jumpVel;
                 runnerState.jumpVel -= 0.92;
@@ -1357,7 +1351,6 @@
                 }
             }
 
-            // Update historical milestones based on distance
             const milestones = RUNNER_MILESTONES[runnerState.era];
             for (let i = milestones.length - 1; i >= 0; i--) {
                 if (runnerState.distance >= milestones[i].dist && runnerState.milestoneIdx !== i) {
@@ -1369,7 +1362,6 @@
                 }
             }
 
-            // Spawn Entities along horizon (z = 0.02 -> 1.05)
             const spawnRate = Math.max(28, Math.floor(62 - runnerState.speed * 1200));
             if (runnerState.frame % spawnRate === 0) {
                 const lanes = [-1, 0, 1];
@@ -1386,13 +1378,10 @@
                 });
             }
 
-            // Advance & Check Collisions
             for (let i = runnerState.entities.length - 1; i >= 0; i--) {
                 const ent = runnerState.entities[i];
-                // Perspective acceleration as objects near camera
                 ent.z += runnerState.speed * (0.45 + ent.z * 1.15);
 
-                // Player collision plane is around z = 0.86 to 0.94
                 if (ent.z >= 0.85 && ent.z <= 0.94) {
                     const laneMatch = Math.abs(runnerState.visualLane - ent.lane) < 0.42;
                     if (laneMatch) {
@@ -1409,7 +1398,6 @@
                             runnerState.entities.splice(i, 1);
                             continue;
                         } else if (ent.type === 'obstacle') {
-                            // Clear obstacle if jumping high enough
                             if (runnerState.jumpY < 46) {
                                 if (runnerState.shield) {
                                     runnerState.shield = false;
@@ -1432,7 +1420,6 @@
                 }
             }
 
-            // Update Ambient Particles
             runnerState.particles.forEach(p => {
                 p.x += p.vx + (runnerState.era === 'exodus' ? 1.2 : 0.3);
                 p.y += p.vy;
@@ -1440,7 +1427,6 @@
                 if (p.y > 440) { p.y = 0; p.x = Math.random() * 680; }
             });
 
-            // Update DOM HUD
             const scoreEl = document.getElementById('runner-score');
             const distEl = document.getElementById('runner-dist-label');
             if (scoreEl) scoreEl.textContent = Math.floor(runnerState.score);
@@ -1456,7 +1442,6 @@
             const horizonY = 145;
             const isExodus = runnerState.era === 'exodus';
 
-            // 1. Atmospheric Sky Gradient
             const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
             if (isExodus) {
                 skyGrad.addColorStop(0, '#1e3a8a');
@@ -1470,9 +1455,7 @@
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, W, horizonY);
 
-            // Sun / Moon & Distant Landmarks
             if (isExodus) {
-                // Desert Sun & Distant Pyramids
                 ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
                 ctx.beginPath();
                 ctx.arc(W * 0.72, 65, 28, 0, Math.PI * 2);
@@ -1484,7 +1467,6 @@
                 ctx.moveTo(190, horizonY); ctx.lineTo(240, 100); ctx.lineTo(290, horizonY);
                 ctx.fill();
             } else {
-                // Winter Moon & Colonial Pine Hills
                 ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
                 ctx.beginPath();
                 ctx.arc(W * 0.25, 58, 22, 0, Math.PI * 2);
@@ -1498,7 +1480,6 @@
                 ctx.fill();
             }
 
-            // 2. Surrounding Terrain (Desert Sand vs. Winter Snow/Grass)
             const terrainGrad = ctx.createLinearGradient(0, horizonY, 0, H);
             if (isExodus) {
                 terrainGrad.addColorStop(0, '#d97706');
@@ -1510,7 +1491,6 @@
             ctx.fillStyle = terrainGrad;
             ctx.fillRect(0, horizonY, W, H - horizonY);
 
-            // 3. 3D Perspective Road Trapezoid
             const roadTopW = 110;
             const roadBotW = 540;
             const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
@@ -1531,7 +1511,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Road Borders (Red Sea Walls of Water in Exodus! / Stone Walls in 1776)
             if (isExodus) {
                 ctx.fillStyle = 'rgba(2, 132, 199, 0.55)';
                 ctx.beginPath();
@@ -1545,4 +1524,221 @@
                 ctx.moveTo(W / 2 + roadTopW / 2, horizonY);
                 ctx.lineTo(W / 2 + roadTopW / 2 + 18, horizonY);
                 ctx.lineTo(W / 2 + roadBotW / 2 + 65, H);
-                ctx.lineTo(
+                ctx.lineTo(W / 2 + roadBotW / 2, H);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = isExodus ? 'rgba(146, 64, 14, 0.45)' : 'rgba(248, 250, 252, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([22, 22]);
+            ctx.lineDashOffset = -(runnerState.frame * runnerState.speed * 420) % 44;
+
+            [-1/6, 1/6].forEach(offset => {
+                ctx.beginPath();
+                ctx.moveTo(W / 2 + roadTopW * offset, horizonY);
+                ctx.lineTo(W / 2 + roadBotW * offset, H);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            function project(lane, z) {
+                const perspective = Math.pow(z, 1.35);
+                const y = horizonY + perspective * (H - horizonY);
+                const currentRoadW = roadTopW + perspective * (roadBotW - roadTopW);
+                const x = W / 2 + lane * (currentRoadW / 3);
+                const scale = 0.22 + perspective * 0.95;
+                return { x, y, scale };
+            }
+
+            const sorted = [...runnerState.entities].sort((a, b) => a.z - b.z);
+            sorted.forEach(ent => {
+                const { x, y, scale } = project(ent.lane, ent.z);
+
+                if (ent.type === 'obstacle') {
+                    const ow = 76 * scale;
+                    const oh = 48 * scale;
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath();
+                    ctx.ellipse(x, y + 4 * scale, ow * 0.55, 10 * scale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (isExodus) {
+                        ctx.fillStyle = '#78350f';
+                        ctx.fillRect(x - ow / 2, y - oh, ow, oh);
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2.5 * scale;
+                        ctx.strokeRect(x - ow / 2, y - oh, ow, oh);
+                        ctx.fillStyle = '#451a03';
+                        ctx.beginPath();
+                        ctx.arc(x - ow * 0.42, y, 12 * scale, 0, Math.PI * 2);
+                        ctx.arc(x + ow * 0.42, y, 12 * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(x - ow / 2, y - oh * 0.85, ow, oh * 0.85);
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath();
+                        ctx.arc(x, y - oh * 0.65, 16 * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#dc2626';
+                        ctx.lineWidth = 2 * scale;
+                        ctx.strokeRect(x - ow / 2, y - oh * 0.85, ow, oh * 0.85);
+                    }
+                } else if (ent.type === 'coin') {
+                    const bob = Math.sin(runnerState.frame * 0.12 + ent.z * 10) * 6 * scale;
+                    const r = 18 * scale;
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.beginPath();
+                    ctx.arc(x, y - 24 * scale + bob, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 2 * scale;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#78350f';
+                    ctx.font = `bold ${Math.max(9, Math.floor(15 * scale))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(isExodus ? '📜' : '🔔', x, y - 19 * scale + bob);
+                } else if (ent.type === 'shield') {
+                    const r = 20 * scale;
+                    ctx.fillStyle = 'rgba(34, 211, 238, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(x, y - 26 * scale, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `bold ${Math.max(10, Math.floor(16 * scale))}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('🛡️', x, y - 20 * scale);
+                }
+            });
+
+            const pProj = project(runnerState.visualLane, 0.88);
+            const px = pProj.x;
+            const groundY = pProj.y;
+            const py = groundY - runnerState.jumpY;
+            const stride = runnerState.isJumping ? 0.3 : Math.sin(runnerState.frame * 0.28);
+
+            const shadowScale = Math.max(0.45, 1 - runnerState.jumpY / 140);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(px, groundY + 4, 26 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = isExodus ? '#92400e' : '#f8fafc';
+            ctx.fillRect(px - 13, py - 24 + stride * 6, 9, 22 - stride * 4);
+            ctx.fillRect(px + 4, py - 24 - stride * 6, 9, 22 + stride * 4);
+
+            ctx.fillStyle = isExodus ? '#f8fafc' : '#1e3a8a';
+            ctx.beginPath();
+            ctx.roundRect(px - 18, py - 64, 36, 42, 6);
+            ctx.fill();
+
+            ctx.fillStyle = isExodus ? '#2563eb' : '#dc2626';
+            ctx.fillRect(px - 18, py - 46, 36, 9);
+
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(px, py - 76, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isExodus) {
+                ctx.fillStyle = '#d97706';
+                ctx.fillRect(px - 12, py - 84, 24, 5);
+                ctx.strokeStyle = '#78350f';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(px + 22, py - 92);
+                ctx.lineTo(px + 20, py - 4);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.moveTo(px - 20, py - 82);
+                ctx.lineTo(px + 20, py - 82);
+                ctx.lineTo(px, py - 98);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            if (runnerState.shield) {
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(px, py - 46, 48, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = isExodus ? 'rgba(253, 230, 138, 0.5)' : 'rgba(255, 255, 255, 0.75)';
+            runnerState.particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function endRunner() {
+            runnerState.active = false;
+            runnerState.gameOver = true;
+            sfx.error();
+
+            const overlay = document.getElementById('runner-overlay');
+            if (overlay) {
+                document.getElementById('overlay-icon').textContent = '⚖️';
+                document.getElementById('overlay-title').textContent = 'Path Blocked!';
+                document.getElementById('overlay-desc').innerHTML = `
+                    You traveled <strong>${Math.floor(runnerState.distance)}m</strong> along the <strong>${runnerState.era === 'exodus' ? 'Exodus' : '1776 Revolution'}</strong> road and scored <strong>${Math.floor(runnerState.score)}</strong> points!
+                `;
+                overlay.classList.remove('hidden');
+            }
+        }
+
+        function runnerLoop() {
+            if (!runnerState.active || gameState.screen !== 'runner') return;
+            updateRunner();
+            drawRunnerScene();
+            runnerAnimId = requestAnimationFrame(runnerLoop);
+        }
+
+        // --- VICTORY / FINAL COVENANT SCROLL ---
+        function renderVictory(stage) {
+            stage.innerHTML = `
+                <div class="parchment-card rounded-3xl p-6 sm:p-10 gold-border-double text-center animate-enter">
+                    <div class="text-5xl mb-3">🕊️🔔📜</div>
+                    <span class="text-xs font-display uppercase tracking-widest text-crimsonSeal-700 font-bold">Journey Complete</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-indigoRoyal-950 mt-1 mb-4">
+                        Keeper of Covenant & Liberty
+                    </h2>
+                    <p class="font-serif text-parchment-800 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed mb-6">
+                        From the parting of <em>Yam Suf</em> and the Tablets at <em>Har Sinai</em> to the ringing of the Liberty Bell in 1776, you have traced how sacred covenantal wisdom gave birth to modern constitutional freedom.
+                    </p>
+
+                    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8">
+                        <div class="parchment-inner p-4 rounded-2xl">
+                            <div class="text-xs font-display uppercase text-goldLeaf-600 font-bold">Total Chochmah</div>
+                            <div class="font-display text-3xl font-extrabold text-indigoRoyal-950 mt-1">${gameState.chochmah}</div>
+                        </div>
+                        <div class="parchment-inner p-4 rounded-2xl">
+                            <div class="text-xs font-display uppercase text-crimsonSeal-700 font-bold">Total Cheirut</div>
+                            <div class="font-display text-3xl font-extrabold text-indigoRoyal-950 mt-1">${gameState.cheirut}</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button onclick="switchScreen('runner')" class="btn-gold text-white font-display font-bold px-6 py-3 rounded-xl text-sm cursor-pointer">
+                            🏃 Play Freedom Runner Again
+                        </button>
+                        <button onclick="sfx.libertyBell(); showToast('Proclaim Liberty Throughout All The Land! (Leviticus 25:10)', '🔔')" class="btn-wax text-white font-display font-bold px-6 py-3 rounded-xl text-sm cursor-pointer">
+                            🔔 Ring the Liberty Bell
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize App
+        renderCodex();
+        updateHeaderProgress();
+        render();
+    </script>
+</body>
+</html>
